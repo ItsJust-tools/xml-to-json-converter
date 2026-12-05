@@ -57,6 +57,9 @@ describe('exporters', () => {
 
   let getContextSpy: ReturnType<typeof vi.spyOn>;
   let canvasToBlobSpy: ReturnType<typeof vi.spyOn>;
+  let urlStubSeq = 0;
+  let urlCreateSpy: ReturnType<typeof vi.fn>;
+  let urlRevokeSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     toBlobMock.mockReset();
@@ -67,6 +70,19 @@ describe('exporters', () => {
     canvasToBlobSpy = vi
       .spyOn(HTMLCanvasElement.prototype, 'toBlob')
       .mockImplementation((cb) => cb(new Blob(['fake'], { type: 'image/png' })));
+    // jsdom 31 removed URL.createObjectURL / revokeObjectURL — stub them.
+    urlCreateSpy = vi.fn(() => `blob:jsdom-${++urlStubSeq}`);
+    urlRevokeSpy = vi.fn(() => undefined);
+    Object.defineProperty(URL, 'createObjectURL', {
+      value: urlCreateSpy,
+      writable: true,
+      configurable: true,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      value: urlRevokeSpy,
+      writable: true,
+      configurable: true,
+    });
   });
 
   afterEach(() => {
